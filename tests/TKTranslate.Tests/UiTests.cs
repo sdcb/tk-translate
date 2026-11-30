@@ -200,8 +200,11 @@ public sealed class UiTests : IDisposable
             Assert.True(right <= window.Width, $"tokens end at {right}, window is {window.Width}");
             var status = view.GetVisualDescendants().OfType<Avalonia.Controls.TextBlock>().Single(b => b.Text == vm.StatusText);
             var statusEnd = Avalonia.VisualExtensions.TranslatePoint(status, new Avalonia.Point(status.Bounds.Width, 0), window)!.Value.X;
-            var tokensStart = Avalonia.VisualExtensions.TranslatePoint(tokens, default, window)!.Value.X;
-            Assert.True(statusEnd <= tokensStart, $"status ends at {statusEnd}, tokens start at {tokensStart}");
+            // On a phone the counts take a row of their own, so the status keeps its width.
+            var tokensTop = Avalonia.VisualExtensions.TranslatePoint(tokens, default, window)!.Value.Y;
+            var statusBottom = Avalonia.VisualExtensions.TranslatePoint(status, new Avalonia.Point(0, status.Bounds.Height), window)!.Value.Y;
+            Assert.True(statusBottom <= tokensTop, $"status ends at y {statusBottom}, tokens start at y {tokensTop}");
+            Assert.True(statusEnd <= window.Width);
 
             var historyButton = window.GetVisualDescendants().OfType<TKCode.Arc.Button>().First(b => Avalonia.Automation.AutomationProperties.GetName(b) == "历史记录");
             Assert.True(historyButton.IsVisible);

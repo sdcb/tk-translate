@@ -38,7 +38,8 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
         };
         Rows.LayoutChanged += (_, e) =>
         {
-            if (e.Source == Rows)
+            // Only the two-row split is remembered, not the single row shown while the phone keyboard is up.
+            if (e.Source == Rows && e.Sizes.Count == 2)
             {
                 settings.RowSizes = [.. e.Sizes];
                 settings.Save();
@@ -47,6 +48,14 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
         UpdatePlaceholder();
 
         MobileBar.IsVisible = AppPlatform.IsMobile;
+        // Translating on a phone puts the keyboard away (focus leaves the text box), which brings the result back.
+        TranslateButton.Click += (_, _) =>
+        {
+            if (AppPlatform.IsMobile)
+            {
+                TranslateButton.Focus();
+            }
+        };
         SizeChanged += (_, e) => ApplyWidth(e.NewSize.Width);
     }
 
@@ -73,6 +82,10 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
             Columns.Panels.Insert(0, HistoryPane);
         }
         HistoryButton.IsVisible = narrow;
+        // The token counts get their own row rather than squeezing the status to an ellipsis.
+        Grid.SetRow(TokensLabel, narrow ? 1 : 0);
+        Grid.SetColumn(TokensLabel, narrow ? 0 : 1);
+        TokensLabel.Margin = narrow ? new Thickness(15, 0, 0, 6) : default;
         Classes.Set("narrow", narrow);
         if (!narrow)
         {
@@ -151,6 +164,7 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
             var safe = insets?.SafeAreaPadding ?? default;
             var keyboard = pane is { State: Avalonia.Controls.Platform.InputPaneState.Open } ? pane.OccludedRect.Height : 0;
             Padding = new Thickness(safe.Left, safe.Top, safe.Right, Math.Max(safe.Bottom, keyboard));
+            ShowResult(keyboard <= 0);
         }
         if (insets is not null)
         {
@@ -164,6 +178,27 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
         top.ScalingChanged += (_, _) => Apply();
         top.SizeChanged += (_, _) => Apply();
         Apply();
+    }
+
+    /// <summary>
+    /// While the phone keyboard is up there is room for one panel only: the source takes the screen, otherwise the
+    /// split would leave it a single line.
+    /// </summary>
+    private void ShowResult(bool show)
+    {
+        if (show == Rows.Panels.Contains(OutputPane))
+        {
+            return;
+        }
+        if (show)
+        {
+            Rows.Panels.Add(OutputPane);
+            Rows.Sizes = AppSettings.Current.RowSizes is { Count: 2 } rows ? rows : [36, 64];
+        }
+        else
+        {
+            Rows.Panels.Remove(OutputPane);
+        }
     }
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
