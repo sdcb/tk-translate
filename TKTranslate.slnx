@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TKTranslate/TKTranslate.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TKTranslate.Tests/TKTranslate.Tests.csproj" />
+  </Folder>
+</Solution>

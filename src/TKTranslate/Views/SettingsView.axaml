@@ -1,0 +1,163 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+             xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
+             xmlns:vm="using:TKTranslate.ViewModels"
+             x:Class="TKTranslate.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+    <UserControl.Styles>
+        <Style Selector="Border.provider-chip">
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Border.provider-chip:pointerover">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+        </Style>
+        <Style Selector="Border.provider-chip.selected">
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Accent}" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
+        </Style>
+        <Style Selector="TextBlock.heading">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
+            <Setter Property="FontWeight" Value="{arc:ArcDesignTokenResource WeightMedium}" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer MaxHeight="560" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="18" Margin="0,4,6,4">
+            <!-- ================= Providers ================= -->
+            <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <lucide:LucideIcon Kind="Server" Size="15" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                        <TextBlock Classes="heading" Text="AI 服务" />
+                    </StackPanel>
+                    <arc:Button Grid.Column="1" Variant="Ghost" Size="Small" Command="{Binding AddCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <lucide:LucideIcon Kind="Plus" Size="14" />
+                            <TextBlock Text="新建配置" />
+                        </StackPanel>
+                    </arc:Button>
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ProviderEditItem">
+                            <Border Classes="provider-chip" Classes.selected="{Binding IsSelected}" Tapped="OnChipTapped">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Ellipse Width="7" Height="7" VerticalAlignment="Center"
+                                             Fill="{arc:ArcDesignTokenResource Success}"
+                                             IsVisible="{Binding IsActive}"
+                                             ToolTip.Tip="当前使用" />
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                   Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                                        <TextBlock Text="{Binding Host}" FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                   Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border IsVisible="{Binding HasSelection}"
+                        Padding="16"
+                        CornerRadius="12"
+                        BorderThickness="1"
+                        BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                        Background="{arc:ArcDesignTokenResource SurfaceMuted}">
+                    <StackPanel Spacing="12" DataContext="{Binding Selected}" x:DataType="vm:ProviderEditItem">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                            <arc:Input Label="名称" Placeholder="例如 DeepSeek" Text="{Binding Name, Mode=TwoWay}" />
+                            <arc:Input Grid.Column="1" Label="模型" Placeholder="例如 deepseek-chat" Text="{Binding Model, Mode=TwoWay}" />
+                        </Grid>
+                        <arc:Input Label="Endpoint"
+                                   Placeholder="https://api.example.com/v1"
+                                   Description="服务根地址或完整的 /chat/completions 地址（OpenAI 兼容）"
+                                   Text="{Binding Endpoint, Mode=TwoWay}" />
+                        <arc:PasswordField Label="API Key"
+                                           Placeholder="sk-…"
+                                           Description="使用 Windows DPAPI 加密后保存在本机"
+                                           Text="{Binding ApiKey, Mode=TwoWay}" />
+                    </StackPanel>
+                </Border>
+
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" IsVisible="{Binding HasSelection}">
+                    <arc:Button Variant="Secondary" Size="Small" Command="{Binding TestCommand}" IsLoading="{Binding IsTesting}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <lucide:LucideIcon Kind="PlugZap" Size="14" />
+                            <TextBlock Text="测试连接" />
+                        </StackPanel>
+                    </arc:Button>
+                    <arc:Button Grid.Column="1" Variant="Secondary" Size="Small" Command="{Binding MakeActiveCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <lucide:LucideIcon Kind="CircleCheck" Size="14" />
+                            <TextBlock Text="设为当前" />
+                        </StackPanel>
+                    </arc:Button>
+                    <arc:Button Grid.Column="3" Variant="Ghost" Size="Small" Command="{Binding RemoveCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <lucide:LucideIcon Kind="Trash2" Size="14" Foreground="{arc:ArcDesignTokenResource Danger}" />
+                            <TextBlock Text="删除" Foreground="{arc:ArcDesignTokenResource Danger}" />
+                        </StackPanel>
+                    </arc:Button>
+                </Grid>
+                <TextBlock Text="{Binding TestMessage}"
+                           IsVisible="{Binding TestMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           TextWrapping="Wrap"
+                           FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                           Foreground="{arc:ArcDesignTokenResource Success}"
+                           Classes.failed="{Binding TestFailed}">
+                    <TextBlock.Styles>
+                        <Style Selector="TextBlock.failed">
+                            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Danger}" />
+                        </Style>
+                    </TextBlock.Styles>
+                </TextBlock>
+            </StackPanel>
+
+            <Border Height="1" Background="{arc:ArcDesignTokenResource BorderSubtle}" />
+
+            <!-- ================= Appearance ================= -->
+            <StackPanel Spacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <lucide:LucideIcon Kind="Palette" Size="15" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                    <TextBlock Classes="heading" Text="外观" />
+                </StackPanel>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <arc:SegmentedControl SelectedValue="{Binding Appearance, Mode=TwoWay}"
+                                          VerticalAlignment="Center"
+                                          AutomationProperties.Name="外观">
+                        <arc:SegmentedOption Value="System" Label="跟随系统" />
+                        <arc:SegmentedOption Value="Light" Label="浅色" />
+                        <arc:SegmentedOption Value="Dark" Label="深色" />
+                    </arc:SegmentedControl>
+                    <arc:Select Grid.Column="2" Width="160" Size="Small"
+                                AutomationProperties.Name="强调色"
+                                SelectedValue="{Binding Accent, Mode=TwoWay}">
+                        <arc:SelectItem Content="中性" Value="Neutral" />
+                        <arc:SelectItem Content="紫罗兰" Value="Violet" />
+                        <arc:SelectItem Content="蓝色" Value="Blue" />
+                        <arc:SelectItem Content="绿色" Value="Green" />
+                        <arc:SelectItem Content="琥珀色" Value="Amber" />
+                        <arc:SelectItem Content="橙色" Value="Orange" />
+                        <arc:SelectItem Content="珊瑚色" Value="Coral" />
+                        <arc:SelectItem Content="玫瑰色" Value="Rose" />
+                    </arc:Select>
+                </Grid>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
