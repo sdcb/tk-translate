@@ -226,6 +226,8 @@ public sealed class InstallerScriptTests : IDisposable
     [Fact]
     public void Windows_all_users_install_asks_for_all_users()
     {
+        // Program Files paths only mean something to Windows' path rules.
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows paths");
         var installer = new WindowsUpdateInstaller(@"C:\Program Files\TKTranslate", @"C:\Program Files", @"C:\Program Files (x86)", "win-x64");
         Assert.True(installer.IsAllUsersInstall);
         Assert.Contains("'/ALLUSERS'", installer.BuildScript("s.exe", Request));

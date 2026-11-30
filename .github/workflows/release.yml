@@ -50,9 +50,9 @@ jobs:
           - arch: arm64
             runner: windows-11-arm
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -103,7 +103,7 @@ jobs:
           Start-Sleep -Seconds 2
           if (Test-Path "$dir\TKTranslate.exe") { throw "TKTranslate.exe is still there after uninstall" }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: tktranslate-win-${{ matrix.arch }}
           path: |
@@ -128,9 +128,9 @@ jobs:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -163,7 +163,7 @@ jobs:
           chmod +x tools/package-macos.sh
           tools/package-macos.sh "${{ matrix.rid }}" "${RELEASE_VERSION#v}" dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: tktranslate-${{ matrix.rid }}
           # The .zip is the update package of installed copies.
@@ -178,9 +178,9 @@ jobs:
     # The oldest supported runner: the binary needs this glibc (2.35) or newer.
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -213,7 +213,7 @@ jobs:
           test ! -e "$DIR"
           test ! -e "$HOME/.local/bin/tktranslate"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: tktranslate-linux-x64
           path: |
@@ -230,13 +230,13 @@ jobs:
     needs: version
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: microsoft
           java-version: '21'
@@ -281,7 +281,7 @@ jobs:
           mkdir -p dist
           cp build/android/*-Signed.apk "dist/$NAME"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: tktranslate-android
           path: dist/*.apk
@@ -295,9 +295,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           pattern: tktranslate-*
