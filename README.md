@@ -70,7 +70,7 @@ dotnet test tests/TKTranslate.Tests
 2. 做冒烟测试：静默安装再卸载。
 3. 创建 GitHub Release。
 
-在 Actions 页面手动运行这个工作流，会做一次试运行：只上传构建产物，不创建 Release。
+在 Actions 页面手动运行这个工作流，会做一次试运行：各个安装包作为单独的构建产物上传（直接就是 .exe、.zip、.dmg 等文件，不会再套一层 zip），不创建 Release。
 
 以下签名都是可选的，通过仓库 secrets 配置：
 

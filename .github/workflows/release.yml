@@ -103,12 +103,18 @@ jobs:
           Start-Sleep -Seconds 2
           if (Test-Path "$dir\TKTranslate.exe") { throw "TKTranslate.exe is still there after uninstall" }
 
+      # One artifact per file, uploaded as-is (archive: false names it after the file), so a dry run's downloads are
+      # the packages themselves rather than a zip wrapping them.
       - uses: actions/upload-artifact@v7
         with:
-          name: tktranslate-win-${{ matrix.arch }}
-          path: |
-            dist/*.zip
-            dist/*-setup.exe
+          path: dist/*-setup.exe
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/*.zip
+          archive: false
           if-no-files-found: error
 
   macos:
@@ -163,13 +169,17 @@ jobs:
           chmod +x tools/package-macos.sh
           tools/package-macos.sh "${{ matrix.rid }}" "${RELEASE_VERSION#v}" dist
 
+      # The .zip is the update package of installed copies.
       - uses: actions/upload-artifact@v7
         with:
-          name: tktranslate-${{ matrix.rid }}
-          # The .zip is the update package of installed copies.
-          path: |
-            dist/*.dmg
-            dist/*.zip
+          path: dist/*.dmg
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/*.zip
+          archive: false
           if-no-files-found: error
 
   linux:
@@ -215,10 +225,14 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: tktranslate-linux-x64
-          path: |
-            dist/*.tar.gz
-            dist/*.run
+          path: dist/*.run
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/*.tar.gz
+          archive: false
           if-no-files-found: error
 
   # With the secrets ANDROID_KEYSTORE, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS (tools/make-android-keystore.sh)
@@ -283,13 +297,13 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: tktranslate-android
           path: dist/*.apk
+          archive: false
           if-no-files-found: error
 
   release:
     name: GitHub release
-    if: github.ref_type == 'tag'
+    # A dry run also collects the packages (checking the set is complete) but creates no release.
     needs: [windows, macos, linux, android]
     runs-on: ubuntu-latest
     permissions:
@@ -299,15 +313,30 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          path: dist
-          pattern: tktranslate-*
+          path: download
+          pattern: TKTranslate-*
           merge-multiple: true
+          # The artifacts are the packages themselves: keep the .zip packages zipped.
+          skip-decompress: true
+
+      - name: Collect the packages
+        run: |
+          mkdir -p dist
+          find download -type f -exec mv -t dist {} +
+          ls -la dist
+          V="${RELEASE_VERSION#v}"
+          for f in win-x64-setup.exe win-x64.zip win-arm64-setup.exe win-arm64.zip osx-arm64.dmg osx-arm64.zip \
+                   osx-x64.dmg osx-x64.zip linux-x64.run linux-x64.tar.gz; do
+            test -f "dist/TKTranslate-$V-$f" || { echo "::error::missing TKTranslate-$V-$f"; exit 1; }
+          done
+          ls dist/TKTranslate-$V-android*.apk
+          unzip -tq "dist/TKTranslate-$V-win-x64.zip"   # still the package, not unpacked by the download
 
       - name: Create the release
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ls -la dist
           FLAGS=(--generate-notes --title "TKTranslate ${GITHUB_REF_NAME#v}")
           case "$GITHUB_REF_NAME" in *-preview.*) FLAGS+=(--prerelease) ;; esac
           gh release create "$GITHUB_REF_NAME" dist/* "${FLAGS[@]}"
