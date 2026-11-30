@@ -52,21 +52,22 @@
                 Padding="16,0"
                 BorderThickness="0,1,0,0"
                 BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="20">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Ellipse Width="7" Height="7" VerticalAlignment="Center"
+            <!-- The status takes what is left and trims: on a phone the token counts must stay readable. -->
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="20">
+                <DockPanel>
+                    <Ellipse DockPanel.Dock="Left" Margin="0,0,8,0" Width="7" Height="7" VerticalAlignment="Center"
                              Fill="{arc:ArcDesignTokenResource Success}"
                              IsVisible="{Binding !IsBusy}" />
-                    <Ellipse Classes="pulse" Width="7" Height="7" VerticalAlignment="Center"
+                    <Ellipse DockPanel.Dock="Left" Margin="0,0,8,0" Classes="pulse" Width="7" Height="7" VerticalAlignment="Center"
                              Fill="{arc:ArcDesignTokenResource Accent}"
                              IsVisible="{Binding IsBusy}" />
-                    <TextBlock Classes="muted" Text="{Binding StatusText}" />
-                </StackPanel>
-                <TextBlock Grid.Column="2" Classes="muted" Text="{Binding TokensText}"
+                    <TextBlock Classes="muted" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding TokensText}"
                            FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" />
-                <TextBlock Grid.Column="3" Classes="muted wide-only" Text="{Binding LatencyText}"
+                <TextBlock Grid.Column="2" Classes="muted wide-only" Text="{Binding LatencyText}"
                            FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" />
-                <TextBlock Grid.Column="4" Classes="muted wide-only" Text="{Binding SpeedText}"
+                <TextBlock Grid.Column="3" Classes="muted wide-only" Text="{Binding SpeedText}"
                            FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" />
             </Grid>
         </Border>
@@ -176,7 +177,10 @@
                                             </ScrollViewer>
                                         </DockPanel>
                                     </Border>
-                                    <arc:Markdown x:Name="OutputView" Margin="2,4,0,0" />
+                                    <!-- Markdown sizes to its content: long results scroll here. -->
+                                    <ScrollViewer x:Name="OutputScroll" HorizontalScrollBarVisibility="Disabled">
+                                        <arc:Markdown x:Name="OutputView" Margin="2,4,10,0" />
+                                    </ScrollViewer>
                                     <StackPanel x:Name="Placeholder" Spacing="10"
                                                 HorizontalAlignment="Center" VerticalAlignment="Center"
                                                 IsHitTestVisible="False">

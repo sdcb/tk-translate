@@ -181,12 +181,27 @@ public sealed class UiTests : IDisposable
             vm.InputText = "ephemeral";
             var output = (ITranslationOutput)view;
             output.BeginStream();
-            output.AppendContent("## ephemeral\n\n**/ɪˈfemərəl/**\n\n- *adj.* 短暂的；转瞬即逝的\n");
+            var examples = string.Concat(Enumerable.Range(1, 5).Select(i => $"{i}. Fame in the internet age is often ephemeral.  \n   网络时代的名声往往转瞬即逝。\n\n"));
+            output.AppendContent("## ephemeral\n\n**/ɪˈfemərəl/**\n\n- *adj.* 短暂的；转瞬即逝的\n\n### 例句\n\n" + examples);
             output.CompleteStream();
+            vm.StatusText = "完成 · 中文词语 · deepseek-flash";
+            vm.TokensText = "P 128  C 729  R 512  T 857";
             await Settle(800);
 
             Assert.DoesNotContain(window.GetVisualDescendants().OfType<ResizablePanel>(), p => p.Id == "history");
             Save(window, "phone");
+
+            // A long result scrolls inside the result panel.
+            var scroll = view.GetVisualDescendants().OfType<Avalonia.Controls.ScrollViewer>().Single(s => s.Name == "OutputScroll");
+            Assert.True(scroll.Extent.Height > scroll.Viewport.Height, $"extent {scroll.Extent.Height} viewport {scroll.Viewport.Height}");
+            // The token counts stay on screen; the status text trims instead.
+            var tokens = view.GetVisualDescendants().OfType<Avalonia.Controls.TextBlock>().Single(b => b.Text == vm.TokensText);
+            var right = Avalonia.VisualExtensions.TranslatePoint(tokens, new Avalonia.Point(tokens.Bounds.Width, 0), window)!.Value.X;
+            Assert.True(right <= window.Width, $"tokens end at {right}, window is {window.Width}");
+            var status = view.GetVisualDescendants().OfType<Avalonia.Controls.TextBlock>().Single(b => b.Text == vm.StatusText);
+            var statusEnd = Avalonia.VisualExtensions.TranslatePoint(status, new Avalonia.Point(status.Bounds.Width, 0), window)!.Value.X;
+            var tokensStart = Avalonia.VisualExtensions.TranslatePoint(tokens, default, window)!.Value.X;
+            Assert.True(statusEnd <= tokensStart, $"status ends at {statusEnd}, tokens start at {tokensStart}");
 
             var historyButton = window.GetVisualDescendants().OfType<TKCode.Arc.Button>().First(b => Avalonia.Automation.AutomationProperties.GetName(b) == "历史记录");
             Assert.True(historyButton.IsVisible);

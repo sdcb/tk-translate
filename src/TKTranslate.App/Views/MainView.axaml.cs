@@ -244,6 +244,7 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
     {
         OutputView.Complete();
         OutputView.Text = string.Empty;
+        OutputScroll.Offset = default;
         ReasoningText.Text = string.Empty;
         _hasDocument = false;
         UpdatePlaceholder();
@@ -276,6 +277,7 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
     {
         OutputView.Complete();
         OutputView.Text = markdown;
+        OutputScroll.Offset = default;
         ReasoningText.Text = string.Empty;
         _hasDocument = markdown.Length > 0;
         UpdatePlaceholder();
