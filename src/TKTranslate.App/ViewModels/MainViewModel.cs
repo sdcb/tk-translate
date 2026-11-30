@@ -145,6 +145,10 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string _statusText = "就绪";
 
+    /// <summary>" · model" after the status; left out on a phone, where the status bar is one short row.</summary>
+    [ObservableProperty]
+    private string _statusModelText = string.Empty;
+
     [ObservableProperty]
     private string _tokensText = string.Empty;
 
@@ -204,7 +208,7 @@ public sealed partial class MainViewModel : ObservableObject
         IsThinking = false;
         SelectedHistory = null;
         ResultMarkdown = string.Empty;
-        TokensText = LatencyText = SpeedText = string.Empty;
+        TokensText = LatencyText = SpeedText = StatusModelText = string.Empty;
         StatusText = $"翻译中 · {label}";
         Output?.BeginStream();
 
@@ -246,7 +250,8 @@ public sealed partial class MainViewModel : ObservableObject
             Output?.CompleteStream();
             ResultMarkdown = content.ToString();
             ShowStats(stats);
-            StatusText = $"完成 · {label} · {provider.Model}";
+            StatusText = $"完成 · {label}";
+            StatusModelText = $" · {provider.Model}";
             var record = _history.Add(source, ResultMarkdown, mode, provider.Model, stats);
             await RefreshHistoryAsync(record.Id);
         }
@@ -352,7 +357,8 @@ public sealed partial class MainViewModel : ObservableObject
         var stats = record.Stats?.ToStats() ?? new TranslationStats();
         ShowStats(stats);
         var label = record.Mode?.Label() ?? record.Direction ?? string.Empty;
-        StatusText = $"历史 · {label}{(record.Model is { Length: > 0 } m ? " · " + m : string.Empty)}";
+        StatusText = $"历史 · {label}";
+        StatusModelText = record.Model is { Length: > 0 } m ? " · " + m : string.Empty;
     }
 
     [RelayCommand]

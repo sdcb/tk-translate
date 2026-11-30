@@ -98,7 +98,8 @@ public sealed class UiTests : IDisposable
         vm.TokensText = "P 120  C 210  T 330";
         vm.LatencyText = "首字 0.42s  正文 0.42s";
         vm.SpeedText = "56.3 tok/s  总计 4.15s";
-        vm.StatusText = "完成 · 英文词语 · deepseek-chat";
+        vm.StatusText = "完成 · 英文词语";
+        vm.StatusModelText = " · deepseek-chat";
         await Settle(1200);
         Save(window, "main-light");
 
@@ -184,7 +185,8 @@ public sealed class UiTests : IDisposable
             var examples = string.Concat(Enumerable.Range(1, 5).Select(i => $"{i}. Fame in the internet age is often ephemeral.  \n   网络时代的名声往往转瞬即逝。\n\n"));
             output.AppendContent("## ephemeral\n\n**/ɪˈfemərəl/**\n\n- *adj.* 短暂的；转瞬即逝的\n\n### 例句\n\n" + examples);
             output.CompleteStream();
-            vm.StatusText = "完成 · 中文词语 · deepseek-flash";
+            vm.StatusText = "完成 · 中文词语";
+            vm.StatusModelText = " · deepseek-flash";
             vm.TokensText = "P 128  C 729  R 512  T 857";
             await Settle(800);
 
@@ -198,13 +200,14 @@ public sealed class UiTests : IDisposable
             var tokens = view.GetVisualDescendants().OfType<Avalonia.Controls.TextBlock>().Single(b => b.Text == vm.TokensText);
             var right = Avalonia.VisualExtensions.TranslatePoint(tokens, new Avalonia.Point(tokens.Bounds.Width, 0), window)!.Value.X;
             Assert.True(right <= window.Width, $"tokens end at {right}, window is {window.Width}");
-            var status = view.GetVisualDescendants().OfType<Avalonia.Controls.TextBlock>().Single(b => b.Text == vm.StatusText);
+            var status = view.GetVisualDescendants().OfType<Avalonia.Controls.TextBlock>().Single(b => b.Name == "StatusLabel");
             var statusEnd = Avalonia.VisualExtensions.TranslatePoint(status, new Avalonia.Point(status.Bounds.Width, 0), window)!.Value.X;
-            // On a phone the counts take a row of their own, so the status keeps its width.
-            var tokensTop = Avalonia.VisualExtensions.TranslatePoint(tokens, default, window)!.Value.Y;
-            var statusBottom = Avalonia.VisualExtensions.TranslatePoint(status, new Avalonia.Point(0, status.Bounds.Height), window)!.Value.Y;
-            Assert.True(statusBottom <= tokensTop, $"status ends at y {statusBottom}, tokens start at y {tokensTop}");
-            Assert.True(statusEnd <= window.Width);
+            // One row: the model name is left out on a phone, and the status still ends before the counts.
+            var tokensStart = Avalonia.VisualExtensions.TranslatePoint(tokens, default, window)!.Value.X;
+            Assert.True(statusEnd <= tokensStart, $"status ends at {statusEnd}, tokens start at {tokensStart}");
+            Assert.Equal(vm.StatusText, status.Inlines!.Text);
+            // No selection on a phone (nothing could copy it): the result does not take touches.
+            Assert.False(view.GetVisualDescendants().OfType<Markdown>().Single().IsHitTestVisible);
 
             var historyButton = window.GetVisualDescendants().OfType<TKCode.Arc.Button>().First(b => Avalonia.Automation.AutomationProperties.GetName(b) == "历史记录");
             Assert.True(historyButton.IsVisible);

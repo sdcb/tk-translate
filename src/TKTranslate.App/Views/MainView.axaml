@@ -47,13 +47,13 @@
         </Border>
 
         <!-- Status bar -->
-        <Border DockPanel.Dock="Bottom"
-                MinHeight="30"
+        <Border x:Name="StatusBar" DockPanel.Dock="Bottom"
+                Height="30"
                 Padding="16,0"
                 BorderThickness="0,1,0,0"
                 BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
-            <!-- The status takes what is left and trims. On a narrow screen the token counts move to a second row. -->
-            <Grid x:Name="StatusGrid" ColumnDefinitions="*,Auto,Auto,Auto" RowDefinitions="30,Auto" ColumnSpacing="20">
+            <!-- The status takes what is left and trims; on a phone the model name is left out so it all fits one row. -->
+            <Grid x:Name="StatusGrid" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="20">
                 <DockPanel VerticalAlignment="Center">
                     <Ellipse DockPanel.Dock="Left" Margin="0,0,8,0" Width="7" Height="7" VerticalAlignment="Center"
                              Fill="{arc:ArcDesignTokenResource Success}"
@@ -61,9 +61,9 @@
                     <Ellipse DockPanel.Dock="Left" Margin="0,0,8,0" Classes="pulse" Width="7" Height="7" VerticalAlignment="Center"
                              Fill="{arc:ArcDesignTokenResource Accent}"
                              IsVisible="{Binding IsBusy}" />
-                    <TextBlock Classes="muted" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="StatusLabel" Classes="muted" TextTrimming="CharacterEllipsis"><Run Text="{Binding StatusText}" /><Run x:Name="ModelRun" Text="{Binding StatusModelText}" /></TextBlock>
                 </DockPanel>
-                <TextBlock x:Name="TokensLabel" Grid.Column="1" Classes="muted" Text="{Binding TokensText}" VerticalAlignment="Center"
+                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding TokensText}" VerticalAlignment="Center"
                            IsVisible="{Binding TokensText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                            FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" />
                 <TextBlock Grid.Column="2" Classes="muted wide-only" Text="{Binding LatencyText}" VerticalAlignment="Center"
@@ -179,7 +179,7 @@
                                         </DockPanel>
                                     </Border>
                                     <!-- Markdown sizes to its content: long results scroll here. -->
-                                    <ScrollViewer x:Name="OutputScroll" HorizontalScrollBarVisibility="Disabled">
+                                    <ScrollViewer x:Name="OutputScroll" HorizontalScrollBarVisibility="Disabled" Background="Transparent">
                                         <arc:Markdown x:Name="OutputView" Margin="2,4,10,0" />
                                     </ScrollViewer>
                                     <StackPanel x:Name="Placeholder" Spacing="10"

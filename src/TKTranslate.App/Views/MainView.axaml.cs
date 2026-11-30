@@ -48,6 +48,9 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
         UpdatePlaceholder();
 
         MobileBar.IsVisible = AppPlatform.IsMobile;
+        // A phone could select the result but has no way to copy a selection: touches go to the scroller (which
+        // still scrolls) instead, and the Copy button copies it all.
+        OutputView.IsHitTestVisible = !AppPlatform.IsMobile;
         // Translating on a phone puts the keyboard away (focus leaves the text box), which brings the result back.
         TranslateButton.Click += (_, _) =>
         {
@@ -82,10 +85,17 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
             Columns.Panels.Insert(0, HistoryPane);
         }
         HistoryButton.IsVisible = narrow;
-        // The token counts get their own row rather than squeezing the status to an ellipsis.
-        Grid.SetRow(TokensLabel, narrow ? 1 : 0);
-        Grid.SetColumn(TokensLabel, narrow ? 0 : 1);
-        TokensLabel.Margin = narrow ? new Thickness(15, 0, 0, 6) : default;
+        // A phone's status bar is one short row: no model name, tighter spacing; the status trims if it must.
+        if (narrow)
+        {
+            StatusLabel.Inlines?.Remove(ModelRun);
+        }
+        else if (StatusLabel.Inlines is { } inlines && !inlines.Contains(ModelRun))
+        {
+            inlines.Add(ModelRun);
+        }
+        StatusBar.Padding = new Thickness(narrow ? 12 : 16, 0);
+        StatusGrid.ColumnSpacing = narrow ? 12 : 20;
         Classes.Set("narrow", narrow);
         if (!narrow)
         {
