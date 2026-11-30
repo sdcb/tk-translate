@@ -2,6 +2,17 @@
 
 TKTranslate 是一个中英翻译客户端，基于 .NET 11、Avalonia 12 和 [TKCode.Arc](https://github.com/AIDotNet/TKCode.Arc) 开发，支持 Windows、macOS、Linux 和 Android。它调用 OpenAI 兼容的 `/chat/completions` 接口，以流式方式渲染 Markdown 译文。翻译行为移植自 tinta-translate。
 
+<table>
+  <tr>
+    <td width="74%"><img src="https://github.com/user-attachments/assets/9c63c3c6-bad7-435a-bd8a-c97d7b96bb00" alt="桌面版（Windows，深色主题）" /></td>
+    <td width="26%"><img src="https://github.com/user-attachments/assets/7f22487f-a9de-4b49-a7f5-d6b0eb897a30" alt="手机版（Android）" /></td>
+  </tr>
+  <tr>
+    <td align="center">桌面版（Windows）</td>
+    <td align="center">手机版（Android）</td>
+  </tr>
+</table>
+
 ## 下载安装
 
 到 [Releases](https://github.com/sdcb/tk-translate/releases) 下载对应平台的安装包：

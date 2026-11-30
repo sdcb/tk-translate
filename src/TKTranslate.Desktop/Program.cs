@@ -19,6 +19,7 @@ internal static class Program
         AppBuilder.Configure<App>()
                   .UsePlatformDetect()
                   .UseArcApp()
+                  .UseChineseFonts()
                   .LogToTrace();
 
     /// <summary>This system's key protection and updater.</summary>

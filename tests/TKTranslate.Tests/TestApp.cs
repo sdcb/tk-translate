@@ -19,7 +19,9 @@ public static class TestApp
         return AppBuilder.Configure<App>()
                          .UseArcApp()
                          .UseSkia()
-                         .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+                         .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+                         // After the headless platform: options set before it do not reach the font manager here.
+                         .UseChineseFonts();
     }
 
     public static MemorySettingsStore Settings { get; } = new();
