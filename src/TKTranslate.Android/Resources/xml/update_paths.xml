@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the app's FileProvider may show another app: only the downloaded update, to the system installer. -->
+<paths>
+    <files-path name="updates" path="TKTranslate/updates/" />
+</paths>

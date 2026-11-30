@@ -1,0 +1,205 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+             xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
+             xmlns:vm="using:TKTranslate.ViewModels"
+             xmlns:views="using:TKTranslate.Views"
+             x:Class="TKTranslate.Views.MainView"
+             x:DataType="vm:MainViewModel">
+    <UserControl.Styles>
+        <StyleInclude Source="avares://TKTranslate.App/Views/CommonStyles.axaml" />
+    </UserControl.Styles>
+
+    <Panel>
+    <DockPanel Background="{arc:ArcDesignTokenResource Background}">
+        <!-- The phone's top bar (no window title bar there): history, AI service, update, theme, settings. -->
+        <Border x:Name="MobileBar"
+                DockPanel.Dock="Top"
+                IsVisible="False"
+                Padding="8,6"
+                BorderThickness="0,0,0,1"
+                BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="4">
+                <arc:Button x:Name="HistoryButton" Classes="icon" Variant="Ghost" Size="Small"
+                            AutomationProperties.Name="历史记录" Click="OnOpenHistory">
+                    <lucide:LucideIcon Kind="History" Size="17" />
+                </arc:Button>
+                <arc:Select Grid.Column="1" Size="Small" Margin="4,0"
+                            Placeholder="未配置 AI 服务"
+                            AutomationProperties.Name="AI 服务"
+                            ItemsSource="{Binding Providers}"
+                            SelectedItem="{Binding SelectedProvider, Mode=TwoWay}"
+                            IsEnabled="{Binding !IsBusy}" />
+                <arc:Button Grid.Column="2" Classes="icon" Variant="Ghost" Size="Small"
+                            IsVisible="{Binding Updates.IsUpdateAvailable}"
+                            Command="{Binding OpenUpdateCommand}"
+                            AutomationProperties.Name="查看更新">
+                    <lucide:LucideIcon Kind="ArrowUpCircle" Size="17" Foreground="{arc:ArcDesignTokenResource Accent}" />
+                </arc:Button>
+                <arc:ThemeSwitcher Grid.Column="3" IsIconOnly="True" />
+                <arc:Button Grid.Column="4" Classes="icon" Variant="Ghost" Size="Small"
+                            AutomationProperties.Name="设置"
+                            Command="{Binding OpenSettingsCommand}">
+                    <lucide:LucideIcon Kind="Settings" Size="17" />
+                </arc:Button>
+            </Grid>
+        </Border>
+
+        <!-- Status bar -->
+        <Border DockPanel.Dock="Bottom"
+                Height="30"
+                Padding="16,0"
+                BorderThickness="0,1,0,0"
+                BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="20">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center"
+                             Fill="{arc:ArcDesignTokenResource Success}"
+                             IsVisible="{Binding !IsBusy}" />
+                    <Ellipse Classes="pulse" Width="7" Height="7" VerticalAlignment="Center"
+                             Fill="{arc:ArcDesignTokenResource Accent}"
+                             IsVisible="{Binding IsBusy}" />
+                    <TextBlock Classes="muted" Text="{Binding StatusText}" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" Classes="muted" Text="{Binding TokensText}"
+                           FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" />
+                <TextBlock Grid.Column="3" Classes="muted wide-only" Text="{Binding LatencyText}"
+                           FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" />
+                <TextBlock Grid.Column="4" Classes="muted wide-only" Text="{Binding SpeedText}"
+                           FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" />
+            </Grid>
+        </Border>
+
+        <arc:ResizablePanels x:Name="Columns" Orientation="Horizontal" Gap="0" Margin="0">
+            <!-- ================= History ================= -->
+            <arc:ResizablePanel x:Name="HistoryPane" Id="history" Label="历史记录" DefaultSize="26" MinSize="250" MaxSize="520" IsCollapsible="True">
+                <views:HistoryPanel x:Name="HistoryColumn" Margin="12,12,6,12" />
+            </arc:ResizablePanel>
+
+            <!-- ================= Translate ================= -->
+            <arc:ResizablePanel Id="main" DefaultSize="74" MinSize="460">
+                <arc:ResizablePanels x:Name="Rows" Orientation="Vertical" Gap="12" Margin="6,12,12,12">
+                    <!-- Source -->
+                    <arc:ResizablePanel Id="input" Label="原文" DefaultSize="36" MinSize="150">
+                        <Border Classes="panel" Padding="16,12,12,12">
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="2,0,0,8">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <lucide:LucideIcon Kind="PenLine" Size="15" VerticalAlignment="Center"
+                                                           Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                                        <TextBlock Classes="section" Text="原文" />
+                                    </StackPanel>
+                                    <arc:Badge Grid.Column="2" Size="Small" Tone="Info"
+                                               Content="{Binding ModeText}"
+                                               ToolTip.Tip="根据输入自动选择：中文/英文 × 词语/段落">
+                                        <arc:Badge.Icon>
+                                            <lucide:LucideIcon Kind="ScanText" Size="11" />
+                                        </arc:Badge.Icon>
+                                    </arc:Badge>
+                                </Grid>
+                                <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="2,10,0,0">
+                                    <TextBlock Classes="muted" Text="{Binding CharCountText}" />
+                                    <TextBlock Grid.Column="1" Classes="muted wide-only" Text="Ctrl + Enter 翻译 · Esc 停止"
+                                               HorizontalAlignment="Right" Margin="0,0,8,0" />
+                                    <arc:Button Grid.Column="2" Variant="Ghost" Size="Small"
+                                                Command="{Binding ClearInputCommand}"
+                                                IsEnabled="{Binding HasInput}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <lucide:LucideIcon Kind="Eraser" Size="14" />
+                                            <TextBlock Text="清空" />
+                                        </StackPanel>
+                                    </arc:Button>
+                                    <arc:Button x:Name="TranslateButton" Grid.Column="3" Variant="Primary" Size="Small"
+                                                MinWidth="96"
+                                                Command="{Binding TranslateOrStopCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <lucide:LucideIcon Kind="Sparkles" Size="14" IsVisible="{Binding !IsBusy}" />
+                                            <lucide:LucideIcon Kind="Square" Size="12" IsVisible="{Binding IsBusy}" />
+                                            <TextBlock Text="{Binding ActionText}" />
+                                        </StackPanel>
+                                    </arc:Button>
+                                </Grid>
+                                <Panel x:Name="InputHost">
+                                    <arc:Textarea x:Name="InputBox"
+                                                  IsResizable="False"
+                                                  AcceptsReturn="True"
+                                                  TextWrapping="Wrap"
+                                                  Placeholder="输入中文或英文，单词、短语或段落都可以…"
+                                                  Text="{Binding InputText, Mode=TwoWay}"
+                                                  IsReadOnly="{Binding IsBusy}"
+                                                  FontSize="{arc:ArcDesignTokenResource TypeBase}" />
+                                </Panel>
+                            </DockPanel>
+                        </Border>
+                    </arc:ResizablePanel>
+
+                    <!-- Result -->
+                    <arc:ResizablePanel Id="output" Label="译文" DefaultSize="64" MinSize="180">
+                        <Border Classes="panel" Padding="16,12,12,12">
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="2,0,0,4">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <lucide:LucideIcon Kind="Languages" Size="15" VerticalAlignment="Center"
+                                                           Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                                        <TextBlock Classes="section" Text="译文" />
+                                    </StackPanel>
+                                    <arc:CopyButton Grid.Column="2"
+                                                    Label="复制"
+                                                    CopiedLabel="已复制"
+                                                    Value="{Binding ResultMarkdown}"
+                                                    IsEnabled="{Binding HasResult}" />
+                                </Grid>
+                                <Grid>
+                                    <!-- Reasoning of thinking models: shown live, removed when the answer starts. -->
+                                    <Border x:Name="ReasoningPanel"
+                                            IsVisible="{Binding IsThinking}"
+                                            VerticalAlignment="Top"
+                                            Margin="0,8,0,0"
+                                            Padding="12,10"
+                                            CornerRadius="10"
+                                            Background="{arc:ArcDesignTokenResource SurfaceMuted}">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+                                                <Ellipse Classes="pulse" Width="6" Height="6" VerticalAlignment="Center"
+                                                         Fill="{arc:ArcDesignTokenResource Accent}" />
+                                                <TextBlock Classes="muted" Text="思考中…" />
+                                            </StackPanel>
+                                            <ScrollViewer x:Name="ReasoningScroll" MaxHeight="260"
+                                                          HorizontalScrollBarVisibility="Disabled">
+                                                <SelectableTextBlock x:Name="ReasoningText"
+                                                                     TextWrapping="Wrap"
+                                                                     FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                                     FontStyle="Italic"
+                                                                     Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                                            </ScrollViewer>
+                                        </DockPanel>
+                                    </Border>
+                                    <arc:Markdown x:Name="OutputView" Margin="2,4,0,0" />
+                                    <StackPanel x:Name="Placeholder" Spacing="10"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                IsHitTestVisible="False">
+                                        <Border Width="48" Height="48" CornerRadius="14" HorizontalAlignment="Center"
+                                                Background="{arc:ArcDesignTokenResource AccentSubtle}">
+                                            <lucide:LucideIcon Kind="Languages" Size="22"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                               Foreground="{arc:ArcDesignTokenResource Accent}" />
+                                        </Border>
+                                        <TextBlock Text="译文将显示在这里" HorizontalAlignment="Center"
+                                                   FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                   Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                                        <TextBlock Classes="muted" HorizontalAlignment="Center" TextAlignment="Center"
+                                                   Text="中文 → 英文，英文 → 简体中文&#x0a;单个词语会给出音标、释义和五个例句" />
+                                    </StackPanel>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+                    </arc:ResizablePanel>
+                </arc:ResizablePanels>
+            </arc:ResizablePanel>
+        </arc:ResizablePanels>
+    </DockPanel>
+
+    <!-- History on a narrow screen: the same panel, sliding in from the left. -->
+    <arc:Drawer x:Name="HistoryDrawer" Title="历史记录" Side="Left" PanelSize="340" ShowHeader="False" />
+    </Panel>
+</UserControl>

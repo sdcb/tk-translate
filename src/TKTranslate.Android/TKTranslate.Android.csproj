@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- The Android app: the shared app (src/TKTranslate.App) on the phone's keystore, updating itself from GitHub
+         Releases. Needs the android workload (dotnet workload install android).
+         Device or emulator attached:  dotnet build -t:Run
+         An APK:                       dotnet publish -c Release -->
+    <PropertyGroup>
+        <TargetFramework>net11.0-android</TargetFramework>
+        <OutputType>Exe</OutputType>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+        <RootNamespace>TKTranslate.Android</RootNamespace>
+        <AssemblyName>TKTranslate.Android</AssemblyName>
+        <ApplicationId>com.sdcb.tktranslate</ApplicationId>
+        <ApplicationTitle>TKTranslate</ApplicationTitle>
+        <ApplicationVersion>1</ApplicationVersion>
+        <ApplicationDisplayVersion>0.0.0</ApplicationDisplayVersion>
+        <AndroidManifest>AndroidManifest.xml</AndroidManifest>
+        <AndroidPackageFormat>apk</AndroidPackageFormat>
+        <UseNativeHttpHandler>true</UseNativeHttpHandler>
+        <IsPackable>false</IsPackable>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    </PropertyGroup>
+
+    <!-- Release APKs target arm64-v8a only (phones); override with -p:RuntimeIdentifiers=... if needed. -->
+    <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <RuntimeIdentifiers Condition="'$(RuntimeIdentifiers)' == ''">android-arm64</RuntimeIdentifiers>
+        <AndroidLinkTool>r8</AndroidLinkTool>
+        <HybridGlobalization>true</HybridGlobalization>
+        <EventSourceSupport>false</EventSourceSupport>
+        <DebuggerSupport>false</DebuggerSupport>
+        <MetricsSupport>false</MetricsSupport>
+        <DebugSymbols>false</DebugSymbols>
+        <DebugType>none</DebugType>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <AndroidResource Include="Resources/**" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia.Android" Version="12.2.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\TKTranslate.App\TKTranslate.App.csproj" />
+    </ItemGroup>
+</Project>

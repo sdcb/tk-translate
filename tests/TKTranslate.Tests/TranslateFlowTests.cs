@@ -147,5 +147,6 @@ public sealed class TranslateFlowTests : IDisposable
             }
         }
         public Task OpenSettingsAsync() => Task.CompletedTask;
+        public Task OpenUpdateAsync() => Task.CompletedTask;
     }
 }

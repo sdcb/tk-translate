@@ -1,0 +1,9 @@
+<Project>
+    <PropertyGroup>
+        <!-- CI passes -p:Version=X.Y.Z from the release tag; a local build is 0.0.0 and never offers updates. -->
+        <Version Condition="'$(Version)' == ''">0.0.0</Version>
+        <Product>TKTranslate</Product>
+        <Company>sdcb</Company>
+        <Copyright>Copyright © sdcb</Copyright>
+    </PropertyGroup>
+</Project>

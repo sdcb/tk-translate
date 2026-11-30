@@ -1,0 +1,72 @@
+<arc:ArcWindow xmlns="https://github.com/avaloniaui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+               xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
+               xmlns:views="using:TKTranslate.Views"
+               xmlns:vm="using:TKTranslate.ViewModels"
+               x:Class="TKTranslate.Views.MainWindow"
+               x:DataType="vm:MainViewModel"
+               Title="TKTranslate"
+               Icon="avares://TKTranslate.App/Assets/tktranslate.png"
+               Width="1180"
+               Height="760"
+               MinWidth="820"
+               MinHeight="520"
+               WindowStartupLocation="CenterScreen">
+    <arc:ArcWindow.Styles>
+        <Style Selector="arc|Button.icon">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+    </arc:ArcWindow.Styles>
+    <arc:ArcWindow.TitleBar>
+        <arc:TitleBar Title="TKTranslate" ShowTopmostButton="True">
+            <arc:TitleBar.Icon>
+                <Border Width="20" Height="20" CornerRadius="6" Background="{arc:ArcDesignTokenResource Accent}">
+                    <lucide:LucideIcon Kind="Languages" Size="12"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{arc:ArcDesignTokenResource AccentForeground}" />
+                </Border>
+            </arc:TitleBar.Icon>
+            <arc:TitleBar.CenterContent>
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <lucide:LucideIcon Kind="Bot" Size="14" VerticalAlignment="Center"
+                                       Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                    <arc:Select Size="Small"
+                                Width="260"
+                                Placeholder="未配置 AI 服务"
+                                AutomationProperties.Name="AI 服务"
+                                ItemsSource="{Binding Providers}"
+                                SelectedItem="{Binding SelectedProvider, Mode=TwoWay}"
+                                IsEnabled="{Binding !IsBusy}" />
+                </StackPanel>
+            </arc:TitleBar.CenterContent>
+            <arc:TitleBar.RightContent>
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <arc:Button Variant="Ghost" Size="Small"
+                                IsVisible="{Binding Updates.IsUpdateAvailable}"
+                                Command="{Binding OpenUpdateCommand}"
+                                ToolTip.Tip="查看更新"
+                                AutomationProperties.Name="查看更新">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <lucide:LucideIcon Kind="ArrowUpCircle" Size="14" Foreground="{arc:ArcDesignTokenResource Accent}" />
+                            <TextBlock Text="{Binding Updates.LatestVersionText, StringFormat='新版本 {0}'}"
+                                       Foreground="{arc:ArcDesignTokenResource Accent}" />
+                        </StackPanel>
+                    </arc:Button>
+                    <arc:ThemeSwitcher IsIconOnly="True" />
+                    <arc:Button Classes="icon" Variant="Ghost" Size="Small"
+                                ToolTip.Tip="设置 (Ctrl+,)"
+                                AutomationProperties.Name="设置"
+                                Command="{Binding OpenSettingsCommand}">
+                        <lucide:LucideIcon Kind="Settings" Size="16" />
+                    </arc:Button>
+                </StackPanel>
+            </arc:TitleBar.RightContent>
+        </arc:TitleBar>
+    </arc:ArcWindow.TitleBar>
+    <views:MainView />
+</arc:ArcWindow>

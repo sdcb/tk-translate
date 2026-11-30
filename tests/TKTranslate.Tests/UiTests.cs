@@ -56,7 +56,7 @@ public sealed class UiTests : IDisposable
         }
     }
 
-    private static void Save(MainWindow window, string name)
+    private static void Save(Avalonia.Controls.TopLevel window, string name)
     {
         var dir = Environment.GetEnvironmentVariable("TKTRANSLATE_SHOTS");
         if (string.IsNullOrEmpty(dir))
@@ -123,6 +123,83 @@ public sealed class UiTests : IDisposable
         await vm.DeleteHistoryCommand.ExecuteAsync(vm.HistoryItems.Single());
         Assert.Empty(vm.HistoryItems);
         Assert.Empty(history.All);
+    }
+
+    private sealed class FakeGitHub : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent("""
+                    {"tag_name":"v1.1.0","body":"## 新功能\n\n- 自动更新：发现新版本后一键安装并重启\n- Windows / macOS / Linux / Android 安装包\n\n## 修复\n\n- 历史筛选在窄窗口下溢出","html_url":"https://github.com/sdcb/tk-translate/releases/tag/v1.1.0",
+                     "assets":[{"name":"TKTranslate-1.1.0-win-x64-setup.exe","size":1,"browser_download_url":"https://x/s.exe"}]}
+                    """),
+            });
+    }
+
+    [AvaloniaFact]
+    public async Task Update_badge_and_dialog()
+    {
+        var providers = new ProviderStore(Path.Combine(_dir, "providers.json"));
+        providers.Replace([new Provider { Name = "DeepSeek", Endpoint = "https://api.example.com/v1", Model = "deepseek-chat", ApiKey = "k" }], null);
+        var http = new HttpClient(new FakeGitHub());
+        TKTranslate.Updates.SemVersion.TryParse("1.0.0", out var current);
+        var updates = new TKTranslate.Updates.UpdateService(new TKTranslate.Updates.GitHubReleaseFeed(http), new TKTranslate.Updates.UpdateDownloader(http),
+            new TKTranslate.Updates.WindowsUpdateInstaller(_dir, target: "win-x64"), current);
+        var vm = new MainViewModel(providers, new HistoryStore(Path.Combine(_dir, "history.jsonl")), new ChatCompletionClient(), updates);
+        var window = new MainWindow { DataContext = vm, Width = 1180, Height = 760 };
+        window.Show();
+        Pump();
+
+        Assert.True(await updates.CheckAsync(manual: true));
+        await Settle(800);
+        Save(window, "update-badge");
+
+        var view = window.GetVisualDescendants().OfType<MainView>().Single();
+        _ = view.OpenUpdateAsync();
+        await Settle(1200);
+        Assert.NotEmpty(window.GetVisualDescendants().OfType<UpdateView>());
+        Save(window, "update-dialog");
+    }
+
+    [AvaloniaFact]
+    public async Task Phone_layout_moves_history_into_a_drawer()
+    {
+        TKTranslate.Platform.AppPlatform.IsMobile = true;
+        try
+        {
+            var providers = new ProviderStore(Path.Combine(_dir, "providers.json"));
+            providers.Replace([new Provider { Name = "DeepSeek", Endpoint = "https://api.example.com/v1", Model = "deepseek-chat", ApiKey = "k" }], null);
+            var history = new HistoryStore(Path.Combine(_dir, "history.jsonl"));
+            history.Add("serendipity", "**serendipity**", TranslationMode.EnTerm, "m", new TranslationStats());
+            history.Add("今天天气很好，我们去公园散步吧。", "The weather is lovely today.", TranslationMode.ZhText, "m", new TranslationStats());
+            var vm = new MainViewModel(providers, history, new ChatCompletionClient());
+            var view = new MainView { DataContext = vm };
+            var window = new Avalonia.Controls.Window { Content = view, Width = 400, Height = 820 };
+            window.Show();
+            await Settle(600);
+            vm.InputText = "ephemeral";
+            var output = (ITranslationOutput)view;
+            output.BeginStream();
+            output.AppendContent("## ephemeral\n\n**/ɪˈfemərəl/**\n\n- *adj.* 短暂的；转瞬即逝的\n");
+            output.CompleteStream();
+            await Settle(800);
+
+            var pane = window.GetVisualDescendants().OfType<ResizablePanel>().First(p => p.Id == "history");
+            Assert.True(pane.IsCollapsed);
+            Save(window, "phone");
+
+            var historyButton = window.GetVisualDescendants().OfType<TKCode.Arc.Button>().First(b => Avalonia.Automation.AutomationProperties.GetName(b) == "历史记录");
+            Assert.True(historyButton.IsVisible);
+            historyButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            await Settle(900);
+            Save(window, "phone-history");
+            Assert.Equal(2, vm.HistoryItems.Count);
+        }
+        finally
+        {
+            TKTranslate.Platform.AppPlatform.IsMobile = false;
+        }
     }
 
     [AvaloniaFact]

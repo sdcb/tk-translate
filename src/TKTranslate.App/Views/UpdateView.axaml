@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+             xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
+             xmlns:upd="using:TKTranslate.Updates"
+             x:Class="TKTranslate.Views.UpdateView"
+             x:DataType="upd:UpdateService">
+    <StackPanel Spacing="14" Margin="0,4,0,0">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <Border Width="40" Height="40" CornerRadius="12" Background="{arc:ArcDesignTokenResource AccentSubtle}">
+                <lucide:LucideIcon Kind="Rocket" Size="20" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{arc:ArcDesignTokenResource Accent}" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                <TextBlock FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                           Foreground="{arc:ArcDesignTokenResource Foreground}">
+                    <Run Text="{Binding LatestVersionText}" />
+                    <Run Text=" 已发布" />
+                </TextBlock>
+                <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" Foreground="{arc:ArcDesignTokenResource TextMuted}">
+                    <Run Text="当前版本 " />
+                    <Run Text="{Binding CurrentVersionText}" />
+                </TextBlock>
+            </StackPanel>
+        </Grid>
+
+        <Border Padding="14,10" CornerRadius="10" MaxHeight="300"
+                Background="{arc:ArcDesignTokenResource SurfaceMuted}">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <arc:Markdown x:Name="Notes" />
+            </ScrollViewer>
+        </Border>
+
+        <arc:Progress Minimum="0" Maximum="1" Value="{Binding Progress}" IsValueVisible="True"
+                      Label="下载中"
+                      IsVisible="{Binding IsDownloading}" />
+
+        <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap"
+                   FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                   Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+
+        <TextBlock IsVisible="{Binding !CanInstallInPlace}" TextWrapping="Wrap"
+                   FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                   Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                   Text="当前副本不是通过安装包安装的（例如解压版），请前往发布页下载新版本。" />
+    </StackPanel>
+</UserControl>

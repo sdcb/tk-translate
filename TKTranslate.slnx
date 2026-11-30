@@ -1,8 +1,12 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/TKTranslate/TKTranslate.csproj" />
+    <Project Path="src/TKTranslate.App/TKTranslate.App.csproj" />
+    <Project Path="src/TKTranslate.Desktop/TKTranslate.Desktop.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TKTranslate.Tests/TKTranslate.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/IconGen/IconGen.csproj" />
   </Folder>
 </Solution>

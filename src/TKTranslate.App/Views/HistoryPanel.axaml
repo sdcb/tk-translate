@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+             xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
+             xmlns:vm="using:TKTranslate.ViewModels"
+             xmlns:views="using:TKTranslate.Views"
+             x:Class="TKTranslate.Views.HistoryPanel"
+             x:DataType="vm:MainViewModel">
+    <!-- The history list with its search and filters: in the left column on the desktop, in a drawer on a phone. -->
+    <UserControl.Styles>
+        <StyleInclude Source="avares://TKTranslate.App/Views/CommonStyles.axaml" />
+    </UserControl.Styles>
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="4,0,4,10">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <lucide:LucideIcon Kind="History" Size="15" VerticalAlignment="Center"
+                                       Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                    <TextBlock Classes="section" Text="历史记录" />
+                    <TextBlock Classes="muted" Text="{Binding HistoryCountText}" />
+                </StackPanel>
+                <arc:Button Grid.Column="1" Classes="icon" Variant="Ghost" Size="Small"
+                            ToolTip.Tip="清空全部历史"
+                            AutomationProperties.Name="清空全部历史"
+                            Command="{Binding ClearHistoryCommand}"
+                            IsEnabled="{Binding !IsBusy}">
+                    <lucide:LucideIcon Kind="Trash2" Size="15" />
+                </arc:Button>
+            </Grid>
+            <arc:SearchField Size="Small"
+                             Placeholder="搜索原文或译文"
+                             Text="{Binding SearchText, Mode=TwoWay}"
+                             IsEnabled="{Binding !IsBusy}" />
+            <arc:Select Size="Small"
+                        ItemsSource="{Binding DirectionFilters}"
+                        SelectedItem="{Binding DirectionFilter, Mode=TwoWay}"
+                        AutomationProperties.Name="方向筛选"
+                        IsEnabled="{Binding !IsBusy}" />
+            <arc:DatePicker Size="Small"
+                            Placeholder="任意日期"
+                            SelectedDate="{Binding DateFilter, Mode=TwoWay}"
+                            AutomationProperties.Name="日期筛选"
+                            IsEnabled="{Binding !IsBusy}" />
+        </StackPanel>
+
+        <Grid>
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="HistoryList" ItemsSource="{Binding HistoryItems}" IsEnabled="{Binding !IsBusy}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:HistoryItemViewModel">
+                            <Border Classes="history-item"
+                                    Classes.selected="{Binding IsSelected}"
+                                    Tapped="OnHistoryTapped">
+                                <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
+                                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
+                                        <arc:Badge Size="Small" Tone="Info" Content="{Binding Tag}" />
+                                        <TextBlock Classes="muted" Text="{Binding TimeText}" />
+                                    </StackPanel>
+                                    <arc:Button Grid.Column="1" Classes="icon row-delete" Variant="Ghost" Size="Small"
+                                                VerticalAlignment="Top" Margin="0,-4,-6,0"
+                                                ToolTip.Tip="删除"
+                                                AutomationProperties.Name="删除这条记录"
+                                                Command="{Binding $parent[views:HistoryPanel].((vm:MainViewModel)DataContext).DeleteHistoryCommand}"
+                                                CommandParameter="{Binding}">
+                                        <lucide:LucideIcon Kind="X" Size="13" />
+                                    </arc:Button>
+                                    <TextBlock Grid.Row="1" Grid.ColumnSpan="2"
+                                               Text="{Binding Preview}"
+                                               TextWrapping="Wrap"
+                                               MaxLines="2"
+                                               TextTrimming="CharacterEllipsis"
+                                               FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                               Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <StackPanel IsVisible="{Binding IsHistoryEmpty}" Spacing="8"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                <lucide:LucideIcon Kind="Inbox" Size="28" HorizontalAlignment="Center"
+                                   Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                <TextBlock Classes="muted" Text="暂无记录" HorizontalAlignment="Center" />
+                <arc:Button Variant="Text" Size="Small" Content="清除筛选" HorizontalAlignment="Center"
+                            Command="{Binding ClearFiltersCommand}" />
+            </StackPanel>
+        </Grid>
+    </DockPanel>
+</UserControl>

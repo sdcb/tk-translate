@@ -1,0 +1,313 @@
+name: Release
+
+# Push a tag like v0.1.0 (or v0.2.0-preview.1) to build every platform and publish a GitHub release.
+# "Run workflow" from the Actions tab does a dry run: it builds and uploads artifacts but creates no release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version for the dry run (no leading v)
+        default: 0.0.1
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  # The tag, or the dry-run input. Steps strip the leading v. (MSBuild would read an env var named VERSION as
+  # $(Version), so it is called RELEASE_VERSION.)
+  RELEASE_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    steps:
+      # The app compares versions to find updates: a release tag must be vX.Y.Z or vX.Y.Z-preview.N.
+      - name: Check the tag
+        if: github.ref_type == 'tag'
+        run: |
+          if ! [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-preview\.[0-9]+)?$ ]]; then
+            echo "::error::$GITHUB_REF_NAME is not a release tag (expected vX.Y.Z or vX.Y.Z-preview.N)"
+            exit 1
+          fi
+
+  windows:
+    name: Windows (${{ matrix.arch }})
+    needs: version
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-latest
+          - arch: arm64
+            runner: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Publish (NativeAOT)
+        shell: pwsh
+        run: |
+          $v = $env:RELEASE_VERSION.TrimStart('v')
+          dotnet publish src/TKTranslate.Desktop -c Release -r "win-${{ matrix.arch }}" `
+            -p:Version=$v -p:DebugType=None -p:DebugSymbols=false -o build/publish
+          if ($LASTEXITCODE -ne 0) { throw "publish failed" }
+          Remove-Item build/publish/*.pdb, build/publish/*.xml -ErrorAction SilentlyContinue
+
+      - name: Portable zip
+        shell: pwsh
+        run: |
+          $v = $env:RELEASE_VERSION.TrimStart('v')
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $name = "TKTranslate-$v-win-${{ matrix.arch }}"
+          Copy-Item build/publish "build/$name" -Recurse
+          Compress-Archive -Path "build/$name" -DestinationPath "dist/$name.zip" -CompressionLevel Optimal
+
+      - name: Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $v = $env:RELEASE_VERSION.TrimStart('v')
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue)?.Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --no-progress -y
+            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          }
+          & $iscc "/DAppVersion=$v" "/DArch=${{ matrix.arch }}" "/DSourceDir=$PWD\build\publish" "/DOutputDir=$PWD\dist" packaging/windows/tktranslate.iss
+          if ($LASTEXITCODE -ne 0) { throw "iscc failed with $LASTEXITCODE" }
+
+      - name: Smoke-test the installer (custom directory, then uninstall)
+        shell: pwsh
+        run: |
+          $v = $env:RELEASE_VERSION.TrimStart('v')
+          $dir = Join-Path $env:RUNNER_TEMP 'tktranslate install dir'
+          # The path has spaces on purpose: Inno needs /DIR="..." quoted, and Start-Process does not quote array items.
+          $dirArg = '/DIR="' + $dir + '"'
+          $p = Start-Process "dist/TKTranslate-$v-win-${{ matrix.arch }}-setup.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER',$dirArg -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "setup exited with $($p.ExitCode)" }
+          if (-not (Test-Path "$dir\TKTranslate.exe")) { throw "TKTranslate.exe was not installed into $dir" }
+          if (-not (Test-Path "$dir\unins000.exe")) { throw "the uninstaller is missing (the app would not update itself)" }
+          $p = Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "uninstaller exited with $($p.ExitCode)" }
+          Start-Sleep -Seconds 2
+          if (Test-Path "$dir\TKTranslate.exe") { throw "TKTranslate.exe is still there after uninstall" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tktranslate-win-${{ matrix.arch }}
+          path: |
+            dist/*.zip
+            dist/*-setup.exe
+          if-no-files-found: error
+
+  macos:
+    name: macOS (${{ matrix.rid }})
+    needs: version
+    # Both architectures build on Apple silicon: NativeAOT cross-compiles osx-x64 (as Octopus does).
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: [osx-arm64, osx-x64]
+    env:
+      # Optional repository secrets. Without APPLE_CERTIFICATE the app is only ad-hoc signed (not notarized).
+      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Import Developer ID certificate
+        if: env.APPLE_CERTIFICATE != ''
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          echo "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$KEYCHAIN" -P "$APPLE_CERTIFICATE_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          # shellcheck disable=SC2046
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/certificate.p12"
+          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | awk '/Developer ID Application/ {print $2; exit}')"
+          [ -n "$IDENTITY" ] || { echo "no Developer ID Application identity in the certificate" >&2; exit 1; }
+          echo "SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+          echo "NOTARIZE=1" >> "$GITHUB_ENV"
+
+      - name: Warn when unsigned
+        if: env.APPLE_CERTIFICATE == ''
+        run: echo "::warning::APPLE_CERTIFICATE is not set, so the app is only ad-hoc signed and NOT notarized."
+
+      - name: Package
+        run: |
+          chmod +x tools/package-macos.sh
+          tools/package-macos.sh "${{ matrix.rid }}" "${RELEASE_VERSION#v}" dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tktranslate-${{ matrix.rid }}
+          # The .zip is the update package of installed copies.
+          path: |
+            dist/*.dmg
+            dist/*.zip
+          if-no-files-found: error
+
+  linux:
+    name: Linux (linux-x64)
+    needs: version
+    # The oldest supported runner: the binary needs this glibc (2.35) or newer.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: NativeAOT prerequisites
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang zlib1g-dev
+
+      - name: Publish (NativeAOT) and pack
+        run: |
+          V="${RELEASE_VERSION#v}"
+          dotnet publish src/TKTranslate.Desktop -c Release -r linux-x64 \
+            -p:Version="$V" -p:DebugType=None -p:DebugSymbols=false -o build/linux-x64
+          rm -f build/linux-x64/*.dbg build/linux-x64/*.pdb build/linux-x64/*.xml
+          mkdir -p dist
+          cp -R build/linux-x64 "build/TKTranslate-$V-linux-x64"
+          GZIP=-9 tar -C build -czf "dist/TKTranslate-$V-linux-x64.tar.gz" "TKTranslate-$V-linux-x64"
+          chmod +x tools/package-linux.sh
+          tools/package-linux.sh "$V" build/linux-x64 dist
+
+      - name: Smoke-test the installer (custom directory, then uninstall)
+        run: |
+          V="${RELEASE_VERSION#v}"
+          export HOME="$RUNNER_TEMP/home"; mkdir -p "$HOME"
+          DIR="$RUNNER_TEMP/tktranslate install dir"
+          "dist/TKTranslate-$V-linux-x64.run" --prefix "$DIR"
+          test -x "$DIR/TKTranslate"
+          test -f "$DIR/.tktranslate-install"
+          test -L "$HOME/.local/bin/tktranslate"
+          test -f "$HOME/.local/share/applications/tktranslate.desktop"
+          "$DIR/uninstall.sh"
+          test ! -e "$DIR"
+          test ! -e "$HOME/.local/bin/tktranslate"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tktranslate-linux-x64
+          path: |
+            dist/*.tar.gz
+            dist/*.run
+          if-no-files-found: error
+
+  # With the secrets ANDROID_KEYSTORE, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS (tools/make-android-keystore.sh)
+  # the APK is signed with the release key, named TKTranslate-<v>-android.apk, and installed copies update to it.
+  # Without them it is signed with a throw-away debug key and named TKTranslate-<v>-android-debug.apk, which the
+  # app never offers as an update (it could not install over a differently signed copy).
+  android:
+    name: Android (apk)
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: '21'
+
+      - name: Install the android workload
+        run: dotnet workload install android
+
+      - name: Android SDK packages
+        run: >
+          dotnet build src/TKTranslate.Android -t:InstallAndroidDependencies -p:Version="${RELEASE_VERSION#v}"
+          -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME" -p:AcceptAndroidSDKLicenses=True
+
+      - name: Publish
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          V="${RELEASE_VERSION#v}"
+          # versionCode has to be an integer that grows: major·10⁷ + minor·10⁵ + patch·10² + preview.
+          BASE="${V%%-*}"
+          IFS=. read -r MAJOR MINOR PATCH <<< "$BASE"
+          PREVIEW=99
+          case "$V" in *-preview.*) PREVIEW="${V##*-preview.}" ;; esac
+          CODE=$(( MAJOR * 10000000 + MINOR * 100000 + PATCH * 100 + PREVIEW ))
+          SIGNING=()
+          NAME="TKTranslate-$V-android-debug.apk"
+          if [ -n "$ANDROID_KEYSTORE" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
+            STORE="$RUNNER_TEMP/tktranslate-release.keystore"
+            ( umask 077; printf '%s' "$ANDROID_KEYSTORE" | base64 -d > "$STORE" )
+            # The passwords are read from the environment (env:NAME), so they never appear on a command line.
+            SIGNING=(-p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$STORE" -p:AndroidSigningKeyAlias="$ANDROID_KEY_ALIAS"
+                     -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASSWORD -p:AndroidSigningKeyPass=env:ANDROID_KEYSTORE_PASSWORD)
+            NAME="TKTranslate-$V-android.apk"
+          else
+            echo "::warning::ANDROID_KEYSTORE is not set: the APK is debug-signed ($NAME) and is not offered as an in-app update."
+          fi
+          dotnet publish src/TKTranslate.Android -c Release -p:Version="$V" \
+            -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME" \
+            -p:ApplicationDisplayVersion="$V" -p:ApplicationVersion="$CODE" "${SIGNING[@]}" -o build/android
+          rm -f "$RUNNER_TEMP/tktranslate-release.keystore"
+          mkdir -p dist
+          cp build/android/*-Signed.apk "dist/$NAME"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tktranslate-android
+          path: dist/*.apk
+          if-no-files-found: error
+
+  release:
+    name: GitHub release
+    if: github.ref_type == 'tag'
+    needs: [windows, macos, linux, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: tktranslate-*
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la dist
+          FLAGS=(--generate-notes --title "TKTranslate ${GITHUB_REF_NAME#v}")
+          case "$GITHUB_REF_NAME" in *-preview.*) FLAGS+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* "${FLAGS[@]}"

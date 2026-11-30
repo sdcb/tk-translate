@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- The desktop app (Windows, macOS, Linux): starts the shared app with this system's key protection and updater.
+         A Release publish for a runtime is NativeAOT: dotnet publish -c Release -r win-x64 -->
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <TargetFramework>net11.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <AssemblyName>TKTranslate</AssemblyName>
+        <RootNamespace>TKTranslate.Desktop</RootNamespace>
+        <ApplicationIcon>Assets\tktranslate.ico</ApplicationIcon>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+        <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+        <PublishAot>true</PublishAot>
+        <!-- The .NET 11 SDK's optimized AOT publish drops Avalonia's compiled XAML ("No precompiled XAML found" at start). -->
+        <UseOptimizedPublish>false</UseOptimizedPublish>
+        <StripSymbols>true</StripSymbols>
+        <!-- Code blocks in translations: keep only the common grammars (the rest would add megabytes to the AOT binary). -->
+        <ArcHighlightLanguages>csharp;javascript;typescript;python;java;go;rust;cpp;c;json;xml;html;css;yaml;shellscript;powershell;sql;markdown</ArcHighlightLanguages>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia.Desktop" Version="12.2.0" />
+        <!-- DPAPI for the saved API keys on Windows. -->
+        <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\TKTranslate.App\TKTranslate.App.csproj" />
+    </ItemGroup>
+</Project>
