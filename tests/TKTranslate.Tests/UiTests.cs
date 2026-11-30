@@ -185,8 +185,7 @@ public sealed class UiTests : IDisposable
             output.CompleteStream();
             await Settle(800);
 
-            var pane = window.GetVisualDescendants().OfType<ResizablePanel>().First(p => p.Id == "history");
-            Assert.True(pane.IsCollapsed);
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<ResizablePanel>(), p => p.Id == "history");
             Save(window, "phone");
 
             var historyButton = window.GetVisualDescendants().OfType<TKCode.Arc.Button>().First(b => Avalonia.Automation.AutomationProperties.GetName(b) == "历史记录");

@@ -10,8 +10,9 @@
         <StyleInclude Source="avares://TKTranslate.App/Views/CommonStyles.axaml" />
     </UserControl.Styles>
 
-    <Panel>
-    <DockPanel Background="{arc:ArcDesignTokenResource Background}">
+    <!-- Own overlay layer: dialogs and drawers stay inside the safe area on a phone (MainView pads it). -->
+    <arc:ArcOverlayHost>
+    <DockPanel x:Name="Body" Background="{arc:ArcDesignTokenResource Background}">
         <!-- The phone's top bar (no window title bar there): history, AI service, update, theme, settings. -->
         <Border x:Name="MobileBar"
                 DockPanel.Dock="Top"
@@ -121,6 +122,7 @@
                                 </Grid>
                                 <Panel x:Name="InputHost">
                                     <arc:Textarea x:Name="InputBox"
+                                                  FrameMinHeight="44"
                                                   IsResizable="False"
                                                   AcceptsReturn="True"
                                                   TextWrapping="Wrap"
@@ -201,5 +203,5 @@
 
     <!-- History on a narrow screen: the same panel, sliding in from the left. -->
     <arc:Drawer x:Name="HistoryDrawer" Title="历史记录" Side="Left" PanelSize="340" ShowHeader="False" />
-    </Panel>
+    </arc:ArcOverlayHost>
 </UserControl>

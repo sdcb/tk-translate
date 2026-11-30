@@ -29,7 +29,7 @@
         </Style>
     </UserControl.Styles>
 
-    <ScrollViewer MaxHeight="560" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer x:Name="Scroller" MaxHeight="560" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="18" Margin="0,4,6,4">
             <!-- ================= Providers ================= -->
             <StackPanel Spacing="10">
@@ -94,26 +94,26 @@
                     </StackPanel>
                 </Border>
 
-                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" IsVisible="{Binding HasSelection}">
+                <WrapPanel ItemSpacing="8" LineSpacing="8" IsVisible="{Binding HasSelection}">
                     <arc:Button Variant="Secondary" Size="Small" Command="{Binding TestCommand}" IsLoading="{Binding IsTesting}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <lucide:LucideIcon Kind="PlugZap" Size="14" />
                             <TextBlock Text="测试连接" />
                         </StackPanel>
                     </arc:Button>
-                    <arc:Button Grid.Column="1" Variant="Secondary" Size="Small" Command="{Binding MakeActiveCommand}">
+                    <arc:Button Variant="Secondary" Size="Small" Command="{Binding MakeActiveCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <lucide:LucideIcon Kind="CircleCheck" Size="14" />
                             <TextBlock Text="设为当前" />
                         </StackPanel>
                     </arc:Button>
-                    <arc:Button Grid.Column="3" Variant="Ghost" Size="Small" Command="{Binding RemoveCommand}">
+                    <arc:Button Variant="Ghost" Size="Small" Command="{Binding RemoveCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <lucide:LucideIcon Kind="Trash2" Size="14" Foreground="{arc:ArcDesignTokenResource Danger}" />
                             <TextBlock Text="删除" Foreground="{arc:ArcDesignTokenResource Danger}" />
                         </StackPanel>
                     </arc:Button>
-                </Grid>
+                </WrapPanel>
                 <TextBlock Text="{Binding TestMessage}"
                            IsVisible="{Binding TestMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                            TextWrapping="Wrap"
@@ -138,7 +138,7 @@
                 </StackPanel>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Spacing="2" VerticalAlignment="Center">
-                        <TextBlock FontSize="{arc:ArcDesignTokenResource TypeSM}" Foreground="{arc:ArcDesignTokenResource Foreground}">
+                        <TextBlock TextWrapping="Wrap" FontSize="{arc:ArcDesignTokenResource TypeSM}" Foreground="{arc:ArcDesignTokenResource Foreground}">
                             <Run Text="TKTranslate " />
                             <Run Text="{Binding Updates.CurrentVersionText}" />
                         </TextBlock>
@@ -168,7 +168,7 @@
                     <lucide:LucideIcon Kind="Palette" Size="15" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
                     <TextBlock Classes="heading" Text="外观" />
                 </StackPanel>
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <WrapPanel ItemSpacing="12" LineSpacing="10">
                     <arc:SegmentedControl SelectedValue="{Binding Appearance, Mode=TwoWay}"
                                           VerticalAlignment="Center"
                                           AutomationProperties.Name="外观">
@@ -176,7 +176,7 @@
                         <arc:SegmentedOption Value="Light" Label="浅色" />
                         <arc:SegmentedOption Value="Dark" Label="深色" />
                     </arc:SegmentedControl>
-                    <arc:Select Grid.Column="2" Width="160" Size="Small"
+                    <arc:Select Width="160" Size="Small" VerticalAlignment="Center"
                                 AutomationProperties.Name="强调色"
                                 SelectedValue="{Binding Accent, Mode=TwoWay}">
                         <arc:SelectItem Content="中性" Value="Neutral" />
@@ -188,7 +188,7 @@
                         <arc:SelectItem Content="珊瑚色" Value="Coral" />
                         <arc:SelectItem Content="玫瑰色" Value="Rose" />
                     </arc:Select>
-                </Grid>
+                </WrapPanel>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

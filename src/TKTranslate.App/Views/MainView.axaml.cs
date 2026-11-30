@@ -20,7 +20,7 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
     public MainView()
     {
         InitializeComponent();
-        InputHost.SizeChanged += (_, e) => InputBox.FrameHeight = Math.Max(60, e.NewSize.Height);
+        InputHost.SizeChanged += (_, e) => InputBox.FrameHeight = Math.Max(44, e.NewSize.Height - 2);
         InputBox.AddHandler(KeyDownEvent, OnInputKeyDown, RoutingStrategies.Tunnel);
         AddHandler(KeyDownEvent, OnViewKeyDown, RoutingStrategies.Tunnel);
 
@@ -63,7 +63,15 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
             return;
         }
         _narrow = narrow;
-        HistoryPane.IsCollapsed = narrow;
+        // Taken out of the split rather than collapsed: a collapsed pane keeps a restore handle at the edge.
+        if (narrow)
+        {
+            Columns.Panels.Remove(HistoryPane);
+        }
+        else if (!Columns.Panels.Contains(HistoryPane))
+        {
+            Columns.Panels.Insert(0, HistoryPane);
+        }
         HistoryButton.IsVisible = narrow;
         Classes.Set("narrow", narrow);
         if (!narrow)
@@ -109,13 +117,53 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
     protected override async void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        InputBox.Focus();
+        if (AppPlatform.IsMobile)
+        {
+            TrackSystemBars();
+        }
+        else
+        {
+            // On a phone focus would pop up the keyboard before anything is asked.
+            InputBox.Focus();
+        }
         if (_vm is { NeedsSetup: true })
         {
             // First launch: nothing to translate with yet.
             await Task.Delay(400);
             await OpenSettingsAsync();
         }
+    }
+
+    /// <summary>
+    /// A phone draws behind the status and navigation bars (edge to edge): keep the content, and the overlay layer for
+    /// dialogs, inside the safe area, and above the on-screen keyboard.
+    /// </summary>
+    private void TrackSystemBars()
+    {
+        if (TopLevel.GetTopLevel(this) is not { } top)
+        {
+            return;
+        }
+        var insets = top.InsetsManager;
+        var pane = top.InputPane;
+        void Apply()
+        {
+            var safe = insets?.SafeAreaPadding ?? default;
+            var keyboard = pane is { State: Avalonia.Controls.Platform.InputPaneState.Open } ? pane.OccludedRect.Height : 0;
+            Padding = new Thickness(safe.Left, safe.Top, safe.Right, Math.Max(safe.Bottom, keyboard));
+        }
+        if (insets is not null)
+        {
+            insets.SafeAreaChanged += (_, _) => Apply();
+        }
+        if (pane is not null)
+        {
+            pane.StateChanged += (_, _) => Apply();
+        }
+        // The first safe area arrives before the real scaling is known: apply again when either changes.
+        top.ScalingChanged += (_, _) => Apply();
+        top.SizeChanged += (_, _) => Apply();
+        Apply();
     }
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -140,7 +188,7 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
             return;
         }
         _announcedVersion = version;
-        Toast.Show(this, $"发现新版本 {version}", ToastKind.Info, "可以一键更新并重启。",
+        Toast.Show(Body, $"发现新版本 {version}", ToastKind.Info, "可以一键更新并重启。",
             action: new ToastAction("查看", id => { _ = OpenUpdateAsync(); }), duration: TimeSpan.FromSeconds(10));
     }
 
@@ -236,10 +284,10 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
     // ---- IShellInteraction ---------------------------------------------------------------------------------------
 
     public Task<bool> ConfirmAsync(string title, string description, string confirmText, bool danger) =>
-        Dialog.ConfirmAsync(this, title, description, confirmText, "取消", danger);
+        Dialog.ConfirmAsync(Body, title, description, confirmText, "取消", danger);
 
     public void Notify(string title, string? description, bool error) =>
-        Toast.Show(this, title, error ? ToastKind.Error : ToastKind.Success, description,
+        Toast.Show(Body, title, error ? ToastKind.Error : ToastKind.Success, description,
             duration: error ? TimeSpan.FromSeconds(8) : TimeSpan.FromSeconds(3));
 
     private bool _settingsOpen;
@@ -254,7 +302,7 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
         _updateOpen = true;
         try
         {
-            await new UpdateDialog(_vm.Updates).ShowAsync(this);
+            await new UpdateDialog(_vm.Updates).ShowAsync(Body);
         }
         finally
         {
@@ -279,7 +327,7 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
                 openUpdate = true;
                 dialog.Close();
             };
-            await dialog.ShowAsync(this);
+            await dialog.ShowAsync(Body);
             if (openUpdate)
             {
                 _settingsOpen = false;
@@ -289,7 +337,10 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
         finally
         {
             _settingsOpen = false;
-            InputBox.Focus();
+            if (!AppPlatform.IsMobile)
+            {
+                InputBox.Focus();
+            }
         }
     }
 }

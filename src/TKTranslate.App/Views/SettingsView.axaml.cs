@@ -12,6 +12,16 @@ public partial class SettingsView : UserControl
         InitializeComponent();
     }
 
+    protected override void OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        // Leave room for the dialog's header and buttons on a short screen (a phone).
+        if (TopLevel.GetTopLevel(this) is { } top)
+        {
+            Scroller.MaxHeight = Math.Clamp(top.ClientSize.Height - 330, 220, 560);
+        }
+    }
+
     private void OnChipTapped(object? sender, TappedEventArgs e)
     {
         if (sender is Control { DataContext: ProviderEditItem item } && DataContext is SettingsViewModel vm)
