@@ -52,7 +52,7 @@ TKTranslate 是一个中英翻译客户端，基于 .NET 11、Avalonia 12 和 [T
 - **状态栏**：显示 token 用量、首字/正文延迟和 tok/s。
 - 浅色/深色主题和强调色可以切换。
 
-快捷键：Ctrl+Enter 翻译，Esc 停止，Ctrl+, 打开设置，Delete 删除选中的历史记录。
+快捷键：Alt+S 翻译，Esc 停止，Ctrl+, 打开设置，Delete 删除选中的历史记录。
 
 ## 开发
 

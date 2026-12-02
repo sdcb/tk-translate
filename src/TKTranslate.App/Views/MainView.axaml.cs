@@ -249,7 +249,7 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
 
     private void OnInputKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        if (e.Key == Key.S && (e.KeyModifiers & (KeyModifiers.Alt | KeyModifiers.Control)) == KeyModifiers.Alt)
         {
             e.Handled = true;
             if (_vm is { IsBusy: false } vm && vm.TranslateOrStopCommand.CanExecute(null))
@@ -269,6 +269,14 @@ public partial class MainView : UserControl, ITranslationOutput, IShellInteracti
         {
             e.Handled = true;
             _vm.StopCommand.Execute(null);
+        }
+        else if (e.Key == Key.S && (e.KeyModifiers & (KeyModifiers.Alt | KeyModifiers.Control)) == KeyModifiers.Alt)
+        {
+            e.Handled = true;
+            if (!_vm.IsBusy && _vm.TranslateOrStopCommand.CanExecute(null))
+            {
+                _vm.TranslateOrStopCommand.Execute(null);
+            }
         }
         else if (e.Key == Key.OemComma && e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {

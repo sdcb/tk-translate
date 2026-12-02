@@ -102,7 +102,7 @@
                                 </Grid>
                                 <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="2,10,0,0">
                                     <TextBlock Classes="muted" Text="{Binding CharCountText}" />
-                                    <TextBlock Grid.Column="1" Classes="muted wide-only" Text="Ctrl + Enter 翻译 · Esc 停止"
+                                    <TextBlock Grid.Column="1" Classes="muted wide-only" Text="Alt + S 翻译 · Esc 停止"
                                                HorizontalAlignment="Right" Margin="0,0,8,0" />
                                     <arc:Button Grid.Column="2" Variant="Ghost" Size="Small"
                                                 Command="{Binding ClearInputCommand}"

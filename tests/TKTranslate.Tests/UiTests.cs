@@ -1,5 +1,6 @@
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using TKCode.Arc;
@@ -229,5 +230,42 @@ public sealed class UiTests : IDisposable
         await Settle(1500);
         Assert.NotEmpty(window.GetVisualDescendants().OfType<SettingsView>());
         Save(window, "settings");
+    }
+
+    [AvaloniaFact]
+    public async Task Alt_S_triggers_translation()
+    {
+        (MainWindow window, MainViewModel vm, _) = Open(withProvider: true);
+        vm.InputText = "hello";
+        MainView view = window.GetVisualDescendants().OfType<MainView>().Single();
+        KeyEventArgs keyArgs = new()
+        {
+            RoutedEvent = InputElement.KeyDownEvent,
+            Key = Key.S,
+            KeyModifiers = KeyModifiers.Alt,
+        };
+        view.RaiseEvent(keyArgs);
+        await Settle(200);
+
+        Assert.True(keyArgs.Handled);
+        Assert.True(vm.IsBusy);
+        vm.StopCommand.Execute(null);
+        await Settle(500);
+
+        vm.InputText = "world";
+        Textarea inputBox = view.GetVisualDescendants().OfType<Textarea>().Single(t => t.Name == "InputBox");
+        KeyEventArgs inputKeyArgs = new()
+        {
+            RoutedEvent = InputElement.KeyDownEvent,
+            Key = Key.S,
+            KeyModifiers = KeyModifiers.Alt,
+        };
+        inputBox.RaiseEvent(inputKeyArgs);
+        await Settle(200);
+
+        Assert.True(inputKeyArgs.Handled);
+        Assert.True(vm.IsBusy);
+        vm.StopCommand.Execute(null);
+        await Settle(500);
     }
 }
